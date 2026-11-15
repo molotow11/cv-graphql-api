@@ -1,0 +1,122 @@
+// One Profile is the aggregate root; every other table hangs off it.
+// Child tables carry an explicit `sortOrder` so the CV order is data, not an accident of insert order,
+// and every foreign key is indexed together with `sortOrder` — that index serves exactly the
+// `WHERE profileId IN (...) ORDER BY sortOrder` query the DataLoaders issue.
+
+generator client {
+  provider      = "prisma-client-js"
+  // linux-musl-openssl-3.0.x = the node:22-alpine runtime image.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id          Int      @id @default(autoincrement())
+  /// Stable natural key: the seed upserts by it, and `profile(slug:)` looks it up.
+  slug        String   @unique
+  name        String
+  headline    String
+  description String
+  location    String?
+  email       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  links       Link[]
+  skills      Skill[]
+  experiences Experience[]
+  projects    Project[]
+}
+
+enum LinkKind {
+  GITHUB
+  LINKEDIN
+  EMAIL
+  WEBSITE
+  OTHER
+}
+
+model Link {
+  id        Int      @id @default(autoincrement())
+  profileId Int
+  kind      LinkKind
+  label     String
+  url       String
+  sortOrder Int
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, sortOrder])
+}
+
+enum SkillCategory {
+  LANGUAGE
+  BACKEND
+  FRONTEND
+  DATABASE
+  PLATFORM
+  DEVOPS
+  TOOLING
+}
+
+model Skill {
+  id        Int           @id @default(autoincrement())
+  profileId Int
+  name      String
+  category  SkillCategory
+  /// Optional — not every skill is worth quantifying.
+  years     Int?
+  sortOrder Int
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, name])
+  @@index([profileId, sortOrder])
+}
+
+model Experience {
+  id        Int       @id @default(autoincrement())
+  profileId Int
+  company   String
+  position  String
+  /// Month precision is all a CV needs; stored as DATE (first day of the month).
+  startDate DateTime  @db.Date
+  /// NULL = current job.
+  endDate   DateTime? @db.Date
+  sortOrder Int
+
+  profile      Profile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  achievements Achievement[]
+
+  @@index([profileId, sortOrder])
+}
+
+/// A separate table (not a String[] column) so achievements are individually orderable and the
+/// API demonstrates two levels of batched nesting: profile → experience → achievements.
+model Achievement {
+  id           Int    @id @default(autoincrement())
+  experienceId Int
+  text         String
+  sortOrder    Int
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId, sortOrder])
+}
+
+model Project {
+  id          Int     @id @default(autoincrement())
+  profileId   Int
+  name        String
+  /// Optional on purpose: most projects are private client work with no public link.
+  url         String?
+  sortOrder   Int
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, sortOrder])
+}
