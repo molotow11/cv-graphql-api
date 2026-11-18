@@ -5,18 +5,18 @@ FROM node:22-alpine AS base
 RUN apk add --no-cache openssl
 WORKDIR /app
 
-# ---- deps: cached until package*.json changes ----
+# ---- deps: cached until package.json / yarn.lock changes ----
 FROM base AS deps
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile --non-interactive --network-timeout 600000
 
 # ---- build: compile app + seed, then drop dev dependencies ----
 FROM deps AS build
 COPY . .
-RUN npx prisma generate \
- && npm run build \
- && npm prune --omit=dev \
- && npx prisma generate
+RUN yarn prisma generate \
+ && yarn build \
+ && yarn install --production=true --frozen-lockfile --non-interactive \
+ && yarn prisma generate
 
 # ---- runtime: only what is needed to migrate, seed and serve ----
 FROM base AS runtime

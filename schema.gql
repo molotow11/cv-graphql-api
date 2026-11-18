@@ -1,0 +1,112 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""A concrete result achieved in a job."""
+type Achievement {
+  id: ID!
+  text: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""A job in the work history."""
+type Experience {
+  achievements: [Achievement!]!
+  company: String!
+
+  """Length as text, e.g. "8 years 2 months"."""
+  duration: String!
+
+  """Length in whole months, counting both the first and last month."""
+  durationMonths: Int!
+
+  """First day of the final month; null while current."""
+  endDate: DateTime
+  id: ID!
+
+  """True for the current job."""
+  isCurrent: Boolean!
+
+  """Human-readable period, e.g. "Nov 2020 – Present"."""
+  period: String!
+
+  """Job title."""
+  position: String!
+
+  """First day of the starting month (UTC)."""
+  startDate: DateTime!
+}
+
+"""A link to a professional resource (GitHub, LinkedIn, …)."""
+type Link {
+  id: ID!
+  kind: LinkKind!
+  label: String!
+  url: String!
+}
+
+enum LinkKind {
+  EMAIL
+  GITHUB
+  LINKEDIN
+  OTHER
+  WEBSITE
+}
+
+"""The developer this business card presents."""
+type Profile {
+  """Short summary of the developer."""
+  description: String!
+  email: String
+
+  """Work history, most recent first."""
+  experience: [Experience!]!
+
+  """One-line professional title."""
+  headline: String!
+  id: ID!
+  links: [Link!]!
+  location: String
+  name: String!
+  projects: [Project!]!
+  skills(category: SkillCategory): [Skill!]!
+  slug: String!
+}
+
+"""A project the developer has worked on."""
+type Project {
+  id: ID!
+  name: String!
+
+  """Public link or repository. Null for private client work."""
+  url: String
+}
+
+type Query {
+  """A profile by slug; defaults to the card owner."""
+  profile(slug: String): Profile!
+}
+
+"""A technology or practice the developer works with."""
+type Skill {
+  category: SkillCategory!
+  id: ID!
+  name: String!
+
+  """Years of hands-on use, where worth stating."""
+  years: Int
+}
+
+enum SkillCategory {
+  BACKEND
+  DATABASE
+  DEVOPS
+  FRONTEND
+  LANGUAGE
+  PLATFORM
+  TOOLING
+}

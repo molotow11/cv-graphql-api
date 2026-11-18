@@ -10,10 +10,17 @@ export interface Env {
   PRISMA_LOG_QUERIES: boolean;
 }
 
+/** Environment variables arrive as strings; anything else is a programming error, not a value. */
+function readString(value: unknown, fallback: string): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return fallback;
+}
+
 export function validateEnv(raw: Record<string, unknown>): Env {
   const errors: string[] = [];
 
-  const nodeEnv = String(raw.NODE_ENV ?? 'development');
+  const nodeEnv = readString(raw.NODE_ENV, 'development');
   if (!['development', 'production', 'test'].includes(nodeEnv)) {
     errors.push(`NODE_ENV must be development | production | test, got "${nodeEnv}"`);
   }
@@ -36,7 +43,7 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     NODE_ENV: nodeEnv as Env['NODE_ENV'],
     PORT: port,
     DATABASE_URL: databaseUrl,
-    DEFAULT_PROFILE_SLUG: String(raw.DEFAULT_PROFILE_SLUG ?? 'andrey-miasoedov'),
-    PRISMA_LOG_QUERIES: String(raw.PRISMA_LOG_QUERIES ?? 'false') === 'true',
+    DEFAULT_PROFILE_SLUG: readString(raw.DEFAULT_PROFILE_SLUG, 'andrey-miasoedov'),
+    PRISMA_LOG_QUERIES: readString(raw.PRISMA_LOG_QUERIES, 'false') === 'true',
   };
 }
