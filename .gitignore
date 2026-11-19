@@ -4,7 +4,3 @@ coverage/
 *.tsbuildinfo
 .env
 *.log
-project-requirements.txt
-*.pdf
-# Local session notes / transcripts, not part of the project.
-2026-*.txt
