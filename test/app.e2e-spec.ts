@@ -174,6 +174,109 @@ describe('profile query', () => {
     expect(database.every((skill) => skill.category === 'DATABASE')).toBe(true);
   });
 
+  it('paginates nested lists with first, last and offset', async () => {
+    const { data, errors } = await graphql<{
+      profile: {
+        skills: SkillResult[];
+        experience: { company: string; achievements: { text: string }[] }[];
+        projects: { name: string }[];
+        links: { label: string }[];
+      };
+    }>(`
+      query {
+        profile {
+          skills(first: 5) { name }
+          experience(first: 1) {
+            company
+            achievements(last: 2) { text }
+          }
+          projects(first: 3, offset: 1) { name }
+          links(last: 2) { label }
+        }
+      }
+    `);
+
+    expect(errors).toBeUndefined();
+    const profile = data!.profile;
+
+    expect(profile.skills.map((skill) => skill.name)).toEqual(
+      cv.skills.slice(0, 5).map((skill) => skill.name),
+    );
+    expect(profile.experience).toHaveLength(1);
+    expect(profile.experience[0].company).toBe(cv.experience[0].company);
+    expect(profile.experience[0].achievements.map((a) => a.text)).toEqual(
+      cv.experience[0].achievements.slice(-2),
+    );
+    expect(profile.projects.map((project) => project.name)).toEqual(
+      cv.projects.slice(1, 4).map((project) => project.name),
+    );
+    expect(profile.links.map((link) => link.label)).toEqual(
+      cv.links.slice(-2).map((link) => link.label),
+    );
+  });
+
+  it('pagination composes with the category filter', async () => {
+    const { data, errors } = await graphql<{ profile: { skills: SkillResult[] } }>(`
+      query {
+        profile {
+          skills(category: DATABASE, first: 2) { name category }
+        }
+      }
+    `);
+
+    expect(errors).toBeUndefined();
+    const expected = cv.skills.filter((skill) => skill.category === 'DATABASE').slice(0, 2);
+    expect(data!.profile.skills.map((skill) => skill.name)).toEqual(
+      expected.map((skill) => skill.name),
+    );
+  });
+
+  it('exposes first, last and offset on every nested list field', async () => {
+    const { data, errors } = await graphql<{
+      profileType: { fields: { name: string; args: { name: string }[] }[] };
+      experienceType: { fields: { name: string; args: { name: string }[] }[] };
+    }>(`
+      query {
+        profileType: __type(name: "Profile") {
+          fields { name args { name } }
+        }
+        experienceType: __type(name: "Experience") {
+          fields { name args { name } }
+        }
+      }
+    `);
+
+    expect(errors).toBeUndefined();
+
+    const assertPaginated = (fields: { name: string; args: { name: string }[] }[], names: string[]) => {
+      for (const name of names) {
+        const field = fields.find((candidate) => candidate.name === name);
+        expect(field?.args.map((arg) => arg.name)).toEqual(
+          expect.arrayContaining(['first', 'last', 'offset']),
+        );
+      }
+    };
+
+    assertPaginated(data!.profileType.fields, ['links', 'skills', 'experience', 'projects']);
+    assertPaginated(data!.experienceType.fields, ['achievements']);
+  });
+
+  it('rejects contradictory pagination arguments instead of guessing', async () => {
+    const both = await graphql<{ profile: unknown }>(
+      `query { profile { skills(first: 1, last: 1) { name } } }`,
+    );
+
+    expect(both.data).toBeNull();
+    expect(both.errors?.[0]?.message).toMatch(/either "first" or "last", not both/);
+
+    const negative = await graphql<{ profile: unknown }>(
+      `query { profile { projects(first: -1) { name } } }`,
+    );
+
+    expect(negative.data).toBeNull();
+    expect(negative.errors?.[0]?.message).toMatch(/"first" must be a non-negative integer/);
+  });
+
   it('batches nested relations instead of issuing one query per parent (no N+1)', async () => {
     // Two aliases in one request share the request-scoped loaders: the second alias's relations
     // come from the loader cache. Unbatched resolvers would issue roughly twice as many queries.

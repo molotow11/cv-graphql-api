@@ -7,6 +7,7 @@ import {
   Skill as SkillRow,
   SkillCategory,
 } from '@prisma/client';
+import { PaginationArgs, paginate } from '../common/pagination';
 import { Experience } from '../experience/experience.model';
 import { Loaders } from '../graphql/loaders.decorator';
 import type { RequestLoaders } from '../graphql/loaders.factory';
@@ -36,8 +37,12 @@ export class ProfileResolver {
   }
 
   @ResolveField(() => [Link])
-  links(@Parent() profile: ProfileRow, @Loaders() loaders: RequestLoaders): Promise<LinkRow[]> {
-    return loaders.linksByProfileId.load(profile.id);
+  async links(
+    @Parent() profile: ProfileRow,
+    @Loaders() loaders: RequestLoaders,
+    @Args() pagination: PaginationArgs,
+  ): Promise<LinkRow[]> {
+    return paginate(await loaders.linksByProfileId.load(profile.id), pagination);
   }
 
   @ResolveField(() => [Skill])
@@ -45,21 +50,27 @@ export class ProfileResolver {
     @Parent() profile: ProfileRow,
     @Loaders() loaders: RequestLoaders,
     @Args('category', { type: () => SkillCategory, nullable: true }) category?: SkillCategory | null,
+    @Args() pagination?: PaginationArgs,
   ): Promise<SkillRow[]> {
     const skills = await loaders.skillsByProfileId.load(profile.id);
-    return this.skillService.filterByCategory(skills, category);
+    return paginate(this.skillService.filterByCategory(skills, category), pagination);
   }
 
   @ResolveField(() => [Experience])
-  experience(
+  async experience(
     @Parent() profile: ProfileRow,
     @Loaders() loaders: RequestLoaders,
+    @Args() pagination: PaginationArgs,
   ): Promise<ExperienceRow[]> {
-    return loaders.experiencesByProfileId.load(profile.id);
+    return paginate(await loaders.experiencesByProfileId.load(profile.id), pagination);
   }
 
   @ResolveField(() => [Project])
-  projects(@Parent() profile: ProfileRow, @Loaders() loaders: RequestLoaders): Promise<ProjectRow[]> {
-    return loaders.projectsByProfileId.load(profile.id);
+  async projects(
+    @Parent() profile: ProfileRow,
+    @Loaders() loaders: RequestLoaders,
+    @Args() pagination: PaginationArgs,
+  ): Promise<ProjectRow[]> {
+    return paginate(await loaders.projectsByProfileId.load(profile.id), pagination);
   }
 }

@@ -15,7 +15,18 @@ scalar DateTime
 
 """A job in the work history."""
 type Experience {
-  achievements: [Achievement!]!
+  achievements(
+    """Return at most the first N items, after `offset` has been skipped."""
+    first: Int
+
+    """
+    Return at most the last N items. Cannot be combined with `first` or `offset`.
+    """
+    last: Int
+
+    """Skip this many items from the start. Use alone or with `first`."""
+    offset: Int
+  ): [Achievement!]!
   company: String!
 
   """Length as text, e.g. "8 years 2 months"."""
@@ -64,16 +75,62 @@ type Profile {
   email: String
 
   """Work history, most recent first."""
-  experience: [Experience!]!
+  experience(
+    """Return at most the first N items, after `offset` has been skipped."""
+    first: Int
+
+    """
+    Return at most the last N items. Cannot be combined with `first` or `offset`.
+    """
+    last: Int
+
+    """Skip this many items from the start. Use alone or with `first`."""
+    offset: Int
+  ): [Experience!]!
 
   """One-line professional title."""
   headline: String!
   id: ID!
-  links: [Link!]!
+  links(
+    """Return at most the first N items, after `offset` has been skipped."""
+    first: Int
+
+    """
+    Return at most the last N items. Cannot be combined with `first` or `offset`.
+    """
+    last: Int
+
+    """Skip this many items from the start. Use alone or with `first`."""
+    offset: Int
+  ): [Link!]!
   location: String
   name: String!
-  projects: [Project!]!
-  skills(category: SkillCategory): [Skill!]!
+  projects(
+    """Return at most the first N items, after `offset` has been skipped."""
+    first: Int
+
+    """
+    Return at most the last N items. Cannot be combined with `first` or `offset`.
+    """
+    last: Int
+
+    """Skip this many items from the start. Use alone or with `first`."""
+    offset: Int
+  ): [Project!]!
+  skills(
+    category: SkillCategory
+
+    """Return at most the first N items, after `offset` has been skipped."""
+    first: Int
+
+    """
+    Return at most the last N items. Cannot be combined with `first` or `offset`.
+    """
+    last: Int
+
+    """Skip this many items from the start. Use alone or with `first`."""
+    offset: Int
+  ): [Skill!]!
   slug: String!
 }
 

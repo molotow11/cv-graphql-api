@@ -1,5 +1,6 @@
-import { Int, Parent, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Int, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Achievement as AchievementRow, Experience as ExperienceRow } from '@prisma/client';
+import { PaginationArgs, paginate } from '../common/pagination';
 import { Loaders } from '../graphql/loaders.decorator';
 import type { RequestLoaders } from '../graphql/loaders.factory';
 import { Achievement, Experience } from './experience.model';
@@ -10,11 +11,12 @@ export class ExperienceResolver {
   constructor(private readonly experienceService: ExperienceService) {}
 
   @ResolveField(() => [Achievement])
-  achievements(
+  async achievements(
     @Parent() job: ExperienceRow,
     @Loaders() loaders: RequestLoaders,
+    @Args() pagination: PaginationArgs,
   ): Promise<AchievementRow[]> {
-    return loaders.achievementsByExperienceId.load(job.id);
+    return paginate(await loaders.achievementsByExperienceId.load(job.id), pagination);
   }
 
   @ResolveField(() => Boolean)

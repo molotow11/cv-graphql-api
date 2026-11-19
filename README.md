@@ -107,6 +107,27 @@ query {
 `profile(slug: "…")` selects a specific card; without an argument it falls back to
 `DEFAULT_PROFILE_SLUG`. The model is multi-profile-ready even though it currently holds one.
 
+Every list field also accepts pagination arguments — omit them to get the full list (the query
+above is unchanged), or slice it:
+
+```graphql
+query {
+  profile {
+    skills(first: 5) { name }
+    experience(first: 1) {
+      company
+      achievements(last: 2) { text }
+    }
+    projects(first: 3, offset: 1) { name }
+    links(last: 2) { label }
+  }
+}
+```
+
+`first` and `offset` walk from the start (`offset` skips, `first` limits); `last` takes the tail
+and cannot be combined with the other two. Values must be non-negative integers — anything else,
+or a contradictory combination, comes back as a GraphQL error instead of a silently odd list.
+
 ---
 
 ## Data model
@@ -186,7 +207,11 @@ Consequences:
 - A field that is not selected costs nothing — the loaders are lazy. `{ profile { name } }` is one
   query.
 - `skills(category:)` filters after the batched load, so `skills` and `skills(category: X)` in the
-  same request still share one SQL query.
+  same request still share one SQL query. Pagination (`first` / `last` / `offset`) is applied the
+  same way: the relation is loaded once in full, then sliced in memory. That is the right trade-off
+  for CV-sized lists — no extra SQL, and two aliases of the same relation still share the loader
+  cache. A large collection would move the limit into the `ORDER BY … LIMIT` of the repository
+  query instead.
 - Fresh loaders per request mean no stale rows and no cross-request cache leakage.
 
 The trade-off: plain nested `include` in one Prisma query would be less code for a single root
@@ -254,6 +279,8 @@ yarn lint
   inclusive month/duration formatting, seed month parsing, environment validation.
 - **E2E** (`test/app.e2e-spec.ts`): applies migrations, runs the real seed, boots the app and drives
   it over HTTP with Supertest. It asserts the full card matches the seed data, category filtering,
+  pagination (`first` / `last` / `offset`, including composition with the category filter and the
+  error on contradictory arguments), that the schema introspection really exposes those arguments,
   the not-found error, `/health`, and — by counting Prisma `query` events — that a request touching
   every relation stays within 7 SQL statements (a broken loader would show up immediately as N+1).
   It needs a database: `docker compose up -d db` first (it defaults to the compose credentials).
@@ -281,7 +308,9 @@ optionally `PORT`), and expose the port. Startup does the rest.
 ## Deliberately out of scope
 
 - **Authentication / rate limiting** — the card is public and read-only.
-- **Pagination** — the dataset is one person's CV; it fits in one response by design.
+- **Cursor-based Relay connections** — lists are offset-paginated (`first` / `last` / `offset`)
+  rather than exposed as `edges` / `pageInfo` connections. With one CV the extra envelope and
+  cursor bookkeeping buy nothing; the plain list keeps the assignment's query shape intact.
 - **Caching layer** — one query per relation per request is already the intended cost; a cache
   would add staleness to a dataset that changes on deploy.
 - **S3 storage** (part of the broader job stack) — there is no binary asset in this task's model;
