@@ -37,7 +37,7 @@ Running outside Docker (tests, development) needs Node 22 and Yarn 1.22 (`corepa
 yarn install --frozen-lockfile
 docker compose up -d db
 cp .env.example .env
-yarn start:dev
+yarn dev
 ```
 
 ### Example queries

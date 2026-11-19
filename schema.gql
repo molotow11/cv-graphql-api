@@ -105,6 +105,7 @@ type Profile {
   ): [Link!]!
   location: String
   name: String!
+  notes: String!
   projects(
     """Return at most the first N items, after `offset` has been skipped."""
     first: Int

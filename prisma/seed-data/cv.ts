@@ -45,6 +45,7 @@ export interface CvSeed {
   skills: SkillSeed[];
   experience: ExperienceSeed[];
   projects: ProjectSeed[];
+  notes: string;
 }
 
 export const cv: CvSeed = {
@@ -182,4 +183,6 @@ export const cv: CvSeed = {
     { name: 'ST Biome' },
     { name: 'Vendonex WMS' },
   ],
+
+  notes: "",
 };

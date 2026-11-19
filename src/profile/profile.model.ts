@@ -56,4 +56,7 @@ export class Profile {
 
   @Field(() => [Project])
   projects!: Project[];
+
+  @Field()
+  notes!: string;
 }

@@ -30,6 +30,8 @@ model Profile {
   skills      Skill[]
   experiences Experience[]
   projects    Project[]
+
+  notes       String
 }
 
 enum LinkKind {
