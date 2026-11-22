@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Achievement, Experience } from '@prisma/client';
-import { groupByKey } from '../common/group-by-key';
+import { groupByKey } from '../../common/group-by-key';
 import { ExperienceRepository } from './experience.repository';
 
 type Period = Pick<Experience, 'startDate' | 'endDate'>;

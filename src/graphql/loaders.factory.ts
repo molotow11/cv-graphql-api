@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Achievement, Experience, Link, Project, Skill } from '@prisma/client';
 import DataLoader from 'dataloader';
-import { ExperienceService } from '../experience/experience.service';
-import { ProfileService } from '../profile/profile.service';
-import { ProjectService } from '../project/project.service';
-import { SkillService } from '../skill/skill.service';
+import { ExperienceService } from '../dataTypes/experience/experience.service';
+import { ProfileService } from '../dataTypes/profile/profile.service';
+import { ProjectService } from '../dataTypes/project/project.service';
+import { SkillService } from '../dataTypes/skill/skill.service';
 
 /**
  * Every relation the schema exposes, keyed by parent id. Each loader collects all `.load(id)`

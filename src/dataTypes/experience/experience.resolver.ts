@@ -1,8 +1,8 @@
 import { Args, Int, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Achievement as AchievementRow, Experience as ExperienceRow } from '@prisma/client';
-import { PaginationArgs, paginate } from '../common/pagination';
-import { Loaders } from '../graphql/loaders.decorator';
-import type { RequestLoaders } from '../graphql/loaders.factory';
+import { PaginationArgs, paginate } from '../../common/pagination';
+import { Loaders } from '../../graphql/loaders.decorator';
+import type { RequestLoaders } from '../../graphql/loaders.factory';
 import { Achievement, Experience } from './experience.model';
 import { ExperienceService } from './experience.service';
 

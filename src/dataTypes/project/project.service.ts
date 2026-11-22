@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Project } from '@prisma/client';
-import { groupByKey } from '../common/group-by-key';
+import { groupByKey } from '../../common/group-by-key';
 import { ProjectRepository } from './project.repository';
 
 @Injectable()

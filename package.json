@@ -16,6 +16,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "ts-node --transpile-only prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
+    "db:generate": "node scripts/prisma-generate.js",
+    "postinstall": "node scripts/prisma-generate.js",
     "lint": "eslint \"{src,prisma,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",

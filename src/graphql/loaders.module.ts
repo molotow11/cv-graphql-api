@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ExperienceModule } from '../experience/experience.module';
-import { ProfileModule } from '../profile/profile.module';
-import { ProjectModule } from '../project/project.module';
-import { SkillModule } from '../skill/skill.module';
+import { ExperienceModule } from '../dataTypes/experience/experience.module';
+import { ProfileModule } from '../dataTypes/profile/profile.module';
+import { ProjectModule } from '../dataTypes/project/project.module';
+import { SkillModule } from '../dataTypes/skill/skill.module';
 import { LoadersFactory } from './loaders.factory';
 
 @Module({

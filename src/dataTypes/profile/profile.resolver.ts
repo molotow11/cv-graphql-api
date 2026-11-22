@@ -7,10 +7,10 @@ import {
   Skill as SkillRow,
   SkillCategory,
 } from '@prisma/client';
-import { PaginationArgs, paginate } from '../common/pagination';
+import { PaginationArgs, paginate } from '../../common/pagination';
 import { Experience } from '../experience/experience.model';
-import { Loaders } from '../graphql/loaders.decorator';
-import type { RequestLoaders } from '../graphql/loaders.factory';
+import { Loaders } from '../../graphql/loaders.decorator';
+import type { RequestLoaders } from '../../graphql/loaders.factory';
 import { Project } from '../project/project.model';
 import { Skill } from '../skill/skill.model';
 import { SkillService } from '../skill/skill.service';

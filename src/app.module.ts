@@ -6,15 +6,11 @@ import { GraphQLModule } from '@nestjs/graphql';
 import type { Request } from 'express';
 import { join } from 'node:path';
 import { Env, validateEnv } from './config/env.validation';
-import { ExperienceModule } from './experience/experience.module';
 import type { GraphQLContext } from './graphql/graphql-context';
 import { LoadersFactory } from './graphql/loaders.factory';
 import { LoadersModule } from './graphql/loaders.module';
 import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
-import { ProfileModule } from './profile/profile.module';
-import { ProjectModule } from './project/project.module';
-import { SkillModule } from './skill/skill.module';
 
 @Module({
   imports: [
@@ -42,11 +38,7 @@ import { SkillModule } from './skill/skill.module';
           loaders: loaders.create(),
         }),
       }),
-    }),
-    ProfileModule,
-    SkillModule,
-    ExperienceModule,
-    ProjectModule,
+    }), 
   ],
   controllers: [HealthController],
 })

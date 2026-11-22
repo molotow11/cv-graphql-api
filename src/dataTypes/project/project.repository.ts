@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Project } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class ProjectRepository {

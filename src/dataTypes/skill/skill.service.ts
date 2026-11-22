@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Skill, SkillCategory } from '@prisma/client';
-import { groupByKey } from '../common/group-by-key';
+import { groupByKey } from '../../common/group-by-key';
 import { SkillRepository } from './skill.repository';
 
 @Injectable()

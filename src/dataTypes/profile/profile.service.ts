@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Link, Profile } from '@prisma/client';
-import { groupByKey } from '../common/group-by-key';
-import { Env } from '../config/env.validation';
+import { groupByKey } from '../../common/group-by-key';
+import { Env } from '../../config/env.validation';
 import { ProfileRepository } from './profile.repository';
 
 @Injectable()
