@@ -16,4 +16,8 @@ export class ProfileRepository {
       orderBy: [{ profileId: 'asc' }, { sortOrder: 'asc' }],
     });
   }
+
+  updateNotesById(id: number, notes: string): Promise<Profile> {
+    return this.prisma.profile.update({ where: { id }, data: { notes } });
+  }
 }

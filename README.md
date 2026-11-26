@@ -35,10 +35,19 @@ Running outside Docker (tests, development) needs Node 22 and Yarn 1.22 (`corepa
 
 ```bash
 yarn install --frozen-lockfile
-docker compose up -d db
 cp .env.example .env
 yarn dev
 ```
+
+`yarn dev` runs `scripts/ensure-db.js` first, so there is no separate database step: it probes the
+host in `DATABASE_URL`, starts the `db` service with `docker compose up -d db` (and waits for
+Postgres to actually accept connections) when nothing is listening, applies pending migrations with
+`prisma migrate deploy`, and seeds the CV data only if the profile table is empty. A database that
+already answers — local or remote — is left alone. Failures stop `yarn dev` with an actionable
+message instead of booting an API that cannot query anything.
+
+Requires Docker Desktop running; `DB_START_TIMEOUT_MS` (default `90000`) caps how long it waits for
+Postgres to come up. `yarn db:seed` re-applies `prisma/seed-data/cv.ts` on demand.
 
 ### Example queries
 

@@ -68,6 +68,11 @@ enum LinkKind {
   WEBSITE
 }
 
+type Mutation {
+  """Replaces the free-form notes of a profile."""
+  updateProfileNotes(input: UpdateProfileNotesInput!): Profile!
+}
+
 """The developer this business card presents."""
 type Profile {
   """Short summary of the developer."""
@@ -167,4 +172,13 @@ enum SkillCategory {
   LANGUAGE
   PLATFORM
   TOOLING
+}
+
+"""Replacement notes for a profile."""
+input UpdateProfileNotesInput {
+  """Replacement text. An empty string clears the notes."""
+  notes: String!
+
+  """Profile to update, like `profile(slug:)`."""
+  slug: String!
 }

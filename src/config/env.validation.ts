@@ -8,6 +8,7 @@ export interface Env {
   DATABASE_URL: string;
   DEFAULT_PROFILE_SLUG: string;
   PRISMA_LOG_QUERIES: boolean;
+  ACCESS_KEY: string;
 }
 
 /** Environment variables arrive as strings; anything else is a programming error, not a value. */
@@ -45,5 +46,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     DATABASE_URL: databaseUrl,
     DEFAULT_PROFILE_SLUG: readString(raw.DEFAULT_PROFILE_SLUG, 'andrey-miasoedov'),
     PRISMA_LOG_QUERIES: readString(raw.PRISMA_LOG_QUERIES, 'false') === 'true',
+    ACCESS_KEY: raw.ACCESS_KEY as string,
   };
 }

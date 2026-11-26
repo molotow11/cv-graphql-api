@@ -1,4 +1,4 @@
-import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Parent, Query, Mutation, ResolveField, Resolver } from '@nestjs/graphql';
 import {
   Experience as ExperienceRow,
   Link as LinkRow,
@@ -16,6 +16,7 @@ import { Skill } from '../skill/skill.model';
 import { SkillService } from '../skill/skill.service';
 import { Link, Profile } from './profile.model';
 import { ProfileService } from './profile.service';
+import { UpdateProfileNotesInput } from './profile.input';
 
 /**
  * Transport layer only: maps GraphQL fields to services and loaders.
@@ -72,5 +73,10 @@ export class ProfileResolver {
     @Args() pagination: PaginationArgs,
   ): Promise<ProjectRow[]> {
     return paginate(await loaders.projectsByProfileId.load(profile.id), pagination);
+  }
+
+  @Mutation(() => Profile, { description: 'Replaces the free-form notes of a profile.' })
+  updateProfileNotes(@Args('input') input: UpdateProfileNotesInput): Promise<ProfileRow> {
+    return this.profileService.updateNotes(input);
   }
 }
