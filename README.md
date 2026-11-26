@@ -18,8 +18,10 @@ Prerequisites: Docker with Compose v2. Nothing else — no local Node, no local 
 docker compose up --build
 ```
 
-Then open **<http://localhost:3000/graphql>** for Apollo Sandbox. `GET /health` returns
-`{"status":"ok"}` once the database is reachable.
+Then open **<http://localhost:3000/graphql>** for Apollo Sandbox — the page and the schema load
+without credentials, but running a query or mutation needs `x-api-key` (set it once under
+Sandbox's *Connection settings → Shared headers*). `GET /health` returns `{"status":"ok"}` once the
+database is reachable.
 
 What happens on start, in order:
 
@@ -179,6 +181,7 @@ src/
 ├── config/                  environment interface + fail-fast validation
 ├── prisma/                  PrismaService (one pool) + global PrismaModule
 ├── graphql/                 request-scoped loaders + @Loaders() decorator + context type
+├── common/                  pagination, grouping helper, ApiKeyGuard + @Public()
 ├── health/                  GET /health (liveness + DB reachability)
 └── <feature>/               profile, skill, experience, project
     ├── *.model.ts           GraphQL object types (code-first)
@@ -233,8 +236,9 @@ at most 7 statements.
 
 The schema is **code-first**: the TypeScript model classes are the source of truth and Nest derives
 the SDL. Outside production the generated schema is written to `schema.gql`, so schema changes are
-reviewable in a diff; in production it stays in memory. Introspection and Apollo Sandbox are on in
-every environment — this is a public, explorable API whose entire purpose is to be queried.
+reviewable in a diff; in production it stays in memory. Introspection and Apollo Sandbox stay on in
+every environment so the API remains explorable; the operations that read or write data themselves
+require a key — see [Authentication](#authentication).
 
 ### Configuration
 
@@ -249,8 +253,33 @@ request.
 | `NODE_ENV` | `development` | `development` writes `schema.gql`; `production` keeps the schema in memory |
 | `DEFAULT_PROFILE_SLUG` | `andrey-miasoedov` | profile returned by `profile` without arguments |
 | `PRISMA_LOG_QUERIES` | `false` | log every SQL statement — set it to `true` to watch DataLoader batching |
+| `ACCESS_KEY` | — (empty) | sent as the `x-api-key` header; empty rejects every data operation |
 
 Compose sets `DATABASE_URL` itself; `.env.example` is for running outside Docker.
+
+### Authentication
+
+`ApiKeyGuard` is registered globally as `APP_GUARD` in `app.module.ts`, so all resolver fields and
+all controller routes are covered without per-resolver wiring. The split is deliberate — browsing is
+free, reading data is not:
+
+| Request | Needs `x-api-key` |
+| --- | --- |
+| `GET /graphql` — the Apollo Sandbox page itself | no |
+| introspection (`__schema`, `__type`) — what the explorer renders the schema from | no |
+| `GET /health` — marked `@Public()`, polled by Docker and platforms | no |
+| any query or mutation that touches data | **yes** |
+
+Header example, and how to make it stick in Sandbox (**Connection settings → Shared headers**):
+
+```bash
+curl -s localhost:3000/graphql -H 'content-type: application/json' -H "x-api-key: $ACCESS_KEY" \
+  -d '{"query":"{ profile { name } }"}'
+```
+
+`ACCESS_KEY` is compared with `timingSafeEqual`, fails closed when unset, and a rejected call comes
+back as a GraphQL error with `extensions.code: UNAUTHENTICATED` (HTTP stays 200 — Apollo reports
+failures inside the body).
 
 ---
 

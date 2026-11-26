@@ -179,6 +179,6 @@ input UpdateProfileNotesInput {
   """Replacement text. An empty string clears the notes."""
   notes: String!
 
-  """Profile to update, like `profile(slug:)`."""
-  slug: String!
+  """Profile to update; defaults to the card owner, like `profile(slug:)`."""
+  slug: String
 }

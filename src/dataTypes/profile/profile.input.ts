@@ -4,9 +4,10 @@ import { Field, InputType } from '@nestjs/graphql';
 @InputType({ description: 'Replacement notes for a profile.' })
 export class UpdateProfileNotesInput {
   @Field(() => String, {
-    description: 'Profile to update, like `profile(slug:)`.',
+    nullable: true,
+    description: 'Profile to update; defaults to the card owner, like `profile(slug:)`.',
   })
-  slug!: string;
+  slug?: string | null;
 
   @Field({ description: 'Replacement text. An empty string clears the notes.' })
   notes!: string;

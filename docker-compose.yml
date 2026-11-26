@@ -21,6 +21,8 @@ services:
       DATABASE_URL: postgresql://cv:cv@db:5432/cv?schema=public
       PORT: 3000
       PRISMA_LOG_QUERIES: ${PRISMA_LOG_QUERIES:-false}
+      # Without it ApiKeyGuard fails closed and every query/mutation is rejected.
+      ACCESS_KEY: ${ACCESS_KEY:-}
     ports:
       - '${APP_PORT:-3000}:3000'
     depends_on:

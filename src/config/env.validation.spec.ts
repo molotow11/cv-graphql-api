@@ -6,6 +6,7 @@ const valid = {
   DATABASE_URL: 'postgresql://cv:cv@localhost:5432/cv?schema=public',
   DEFAULT_PROFILE_SLUG: 'andrey-miasoedov',
   PRISMA_LOG_QUERIES: 'true',
+  ACCESS_KEY: 'dev-key',
 };
 
 describe('validateEnv', () => {
@@ -16,13 +17,15 @@ describe('validateEnv', () => {
       DATABASE_URL: valid.DATABASE_URL,
       DEFAULT_PROFILE_SLUG: 'andrey-miasoedov',
       PRISMA_LOG_QUERIES: true,
+      ACCESS_KEY: 'dev-key',
     });
   });
 
   it('applies defaults for optional variables', () => {
-    const { NODE_ENV, PORT, DATABASE_URL, DEFAULT_PROFILE_SLUG, PRISMA_LOG_QUERIES } = validateEnv({
-      DATABASE_URL: valid.DATABASE_URL,
-    });
+    const { NODE_ENV, PORT, DATABASE_URL, DEFAULT_PROFILE_SLUG, PRISMA_LOG_QUERIES, ACCESS_KEY } =
+      validateEnv({
+        DATABASE_URL: valid.DATABASE_URL,
+      });
 
     expect({ NODE_ENV, PORT, DEFAULT_PROFILE_SLUG, PRISMA_LOG_QUERIES }).toEqual({
       NODE_ENV: 'development',
@@ -31,6 +34,8 @@ describe('validateEnv', () => {
       PRISMA_LOG_QUERIES: false,
     });
     expect(DATABASE_URL).toBe(valid.DATABASE_URL);
+    // Empty, not undefined: ApiKeyGuard treats a missing key as "deny everything".
+    expect(ACCESS_KEY).toBe('');
   });
 
   it('rejects a missing or non-postgres DATABASE_URL', () => {

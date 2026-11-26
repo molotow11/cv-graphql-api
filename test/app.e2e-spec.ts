@@ -65,8 +65,14 @@ let queryCount = 0;
 
 const server = (): Server => app.getHttpServer() as Server;
 
-async function graphql<T>(query: string): Promise<GraphQLResponse<T>> {
-  const res = await request(server()).post('/graphql').send({ query }).expect(200);
+/** Every operation except introspection needs the key; pass `null` to send none. */
+async function graphql<T>(
+  query: string,
+  apiKey: string | null = process.env.ACCESS_KEY ?? '',
+): Promise<GraphQLResponse<T>> {
+  const http = request(server()).post('/graphql');
+  if (apiKey !== null) http.set('x-api-key', apiKey);
+  const res = await http.send({ query }).expect(200);
   return res.body as GraphQLResponse<T>;
 }
 
@@ -302,5 +308,78 @@ describe('profile query', () => {
 
     expect(data).toBeNull();
     expect(errors?.[0]?.message).toMatch(/Profile "nobody" not found/);
+  });
+});
+
+describe('ApiKeyGuard', () => {
+  it('serves the Sandbox page without a key, so the API stays browsable', async () => {
+    const res = await request(server()).get('/graphql').set('accept', 'text/html').expect(200);
+
+    expect(String(res.headers['content-type'])).toContain('text/html');
+    expect(res.text.length).toBeGreaterThan(0);
+  });
+
+  it('answers introspection without a key so the explorer can render the schema', async () => {
+    const { data, errors } = await graphql<{
+      __schema: { queryType: { name: string }; mutationType: { name: string } };
+    }>(
+      `query IntrospectionQuery {
+        __schema { queryType { name } mutationType { name } }
+      }`,
+      null,
+    );
+
+    expect(errors).toBeUndefined();
+    expect(data!.__schema.queryType.name).toBe('Query');
+    expect(data!.__schema.mutationType.name).toBe('Mutation');
+  });
+
+  it('rejects a data query without a key', async () => {
+    const { data, errors } = await graphql<{ profile: { name: string } }>(
+      `query { profile { name } }`,
+      null,
+    );
+
+    expect(data).toBeNull();
+    expect(errors?.[0]?.message).toMatch(/Invalid or missing API key/);
+  });
+
+  it('rejects a mutation without a key', async () => {
+    const { data, errors } = await graphql<{ updateProfileNotes: { notes: string } }>(
+      `mutation { updateProfileNotes(input: { notes: "anonymous" }) { notes } }`,
+      null,
+    );
+
+    expect(data).toBeNull();
+    expect(errors?.[0]?.message).toMatch(/Invalid or missing API key/);
+  });
+
+  it('rejects a wrong key', async () => {
+    const { data, errors } = await graphql<{ profile: { name: string } }>(
+      `query { profile { name } }`,
+      'not-the-key',
+    );
+
+    expect(data).toBeNull();
+    expect(errors?.[0]?.message).toMatch(/Invalid or missing API key/);
+  });
+
+  it('does not let introspection smuggle a real field past the guard', async () => {
+    const { data, errors } = await graphql<{ __schema: unknown; profile: { name: string } }>(
+      `query { __schema { queryType { name } } profile { name } }`,
+      null,
+    );
+
+    expect(data).toBeNull();
+    expect(errors?.[0]?.message).toMatch(/Invalid or missing API key/);
+  });
+
+  it('accepts a query with the key', async () => {
+    const { data, errors } = await graphql<{ profile: { name: string } }>(
+      `query { profile { name } }`,
+    );
+
+    expect(errors).toBeUndefined();
+    expect(data!.profile.name).toBe(cv.name);
   });
 });

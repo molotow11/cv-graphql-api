@@ -2,9 +2,11 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { GraphQLModule } from '@nestjs/graphql';
 import type { Request } from 'express';
 import { join } from 'node:path';
+import { ApiKeyGuard } from './common/api-key.guard';
 import { Env, validateEnv } from './config/env.validation';
 import type { GraphQLContext } from './graphql/graphql-context';
 import { LoadersFactory } from './graphql/loaders.factory';
@@ -41,5 +43,10 @@ import { PrismaModule } from './prisma/prisma.module';
     }), 
   ],
   controllers: [HealthController],
+  providers: [
+    // Global gate over every resolver field and future REST route. Introspection and @Public()
+    // handlers (the /health probe) stay anonymous so the card remains browsable.
+    { provide: APP_GUARD, useClass: ApiKeyGuard },
+  ],
 })
 export class AppModule {}
