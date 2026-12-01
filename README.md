@@ -341,6 +341,49 @@ restarts and platform redeploys safe.
 To deploy on Render/Railway/Fly: point the service at this Dockerfile, set `DATABASE_URL` (and
 optionally `PORT`), and expose the port. Startup does the rest.
 
+### Vercel
+
+A Vercel deployment has no entrypoint, so nothing migrates or seeds on start — those two steps move
+into the build via `vercel-build` in `package.json`:
+
+```bash
+node scripts/prisma-generate.js && yarn build && node scripts/vercel-db.js
+```
+
+`scripts/vercel-db.js` runs `prisma migrate deploy` and then the compiled `dist/prisma/seed.js` (the
+same file `docker-entrypoint.sh` runs), stopping the build if either fails. Because the seed
+converges instead of appending, every deploy leaves the database exactly at
+`prisma/seed-data/cv.ts`, so pushing a CV edit ships the rows together with the code that expects
+them.
+
+Two things worth knowing:
+
+- **Only production deployments touch the database.** Preview deployments share `DATABASE_URL` with
+  production by default, so a pull request would otherwise migrate and reseed the live card. The
+  script skips every environment where `VERCEL_ENV` is not `production`; `FORCE_DB_DEPLOY=true`
+  overrides that.
+- **A custom Build Command set in the dashboard wins over `vercel-build`, and it runs without
+  `node_modules/.bin` on `PATH`.** That is why `prisma migrate deploy && nest build && …` fails there
+  with `sh: prisma: command not found` / exit 127 — the packages are installed, the shim is simply
+  not on `PATH`. Either clear the override so `vercel-build` is used, or paste that same chain, which
+  only invokes CLIs through their JS entry and `yarn`.
+
+Environment: `DATABASE_URL` is required — use the pooled connection string when the provider offers
+one (Neon: `?pgbouncer=true&connection_limit=1`). Set `DIRECT_URL` to the unpooled string and the
+script uses it for migrations, because DDL cannot pass through a transaction-mode pooler.
+`ACCESS_KEY` and `DEFAULT_PROFILE_SLUG` behave as everywhere else.
+
+To reseed without a redeploy, run the same steps from your machine against the hosted database:
+
+```bash
+DATABASE_URL="postgresql://…" yarn db:migrate
+DATABASE_URL="postgresql://…" yarn db:seed
+```
+
+The GraphQL endpoint itself must be exposed as a Function: this repo has no `api/` handler yet, so a
+Vercel build compiles the app but routes nothing to it. Exporting the Nest app from `api/index.ts`
+and rewriting `/graphql` and `/health` to it is all that is missing.
+
 ---
 
 ## Deliberately out of scope
